@@ -1,0 +1,107 @@
+N = 10000;
+
+T = zeros(N,1);
+lost = zeros(N,1);
+
+for run = 1:N
+
+    state = 1;
+    time = 0;
+
+    while state <= 3
+
+        switch state
+
+            case 1
+                rates = [2 1 1];
+                nextStates = [2 3 4];
+
+            case 2
+                rates = [2 1];
+                nextStates = [1 3];
+
+            case 3 
+                rates = [1 1 2];
+                nextStates = [2 4 5];
+
+        end
+
+        lambda = sum(rates);
+
+        dt = -log(rand)/lambda;
+        time = time + dt;
+
+        probabilities = rates/lambda;
+        u = rand;
+
+        j = find(u <= cumsum(probabilities),1);
+        state = nextStates(j);
+
+    end
+
+    T(run) = time;
+
+    if state == 4
+        lost(run) = 1;
+    end
+
+end
+
+mean_sim = mean(T);
+sd_sim = std(T);
+lost_sim = mean(lost);
+
+fprintf('Mean exit time: %.4f days\n',mean_sim);
+fprintf('Standard deviation: %.4f days\n',sd_sim);
+fprintf('Fraction lost: %.4f\n',lost_sim);
+
+Q = [-4  2  1;
+      2 -3  1;
+      0  1 -4];
+
+g = -Q\ones(3,1);
+
+secondMoment = 2*(Q\(-g));
+
+varA = secondMoment(1)-g(1)^2;
+sdA = sqrt(varA);
+
+h = -Q\[1;0;1];
+
+fprintf('\nExact results:\n');
+fprintf('Mean exit time: %.4f days\n',g(1));
+fprintf('Standard deviation: %.4f days\n',sdA);
+fprintf('Fraction lost: %.4f\n',h(1));
+
+r = [1;0;3];
+eA = [1 0 0];
+
+t = linspace(0,5,300);
+
+f = zeros(size(t));
+survival = zeros(size(t));
+
+for k = 1:length(t)
+
+    P = expm(t(k)*Q);
+
+    f(k) = eA*P*r;
+    survival(k) = eA*P*ones(3,1);
+
+end
+
+
+figure;
+
+histogram(T,'Normalization','pdf', ...
+    'NumBins',40);
+
+hold on;
+
+plot(t,f,'r','LineWidth',2);
+
+xlabel('Exit time (days)');
+ylabel('Probability density');
+title('Exit time distribution');
+legend('Simulation','Exact density');
+grid on;
